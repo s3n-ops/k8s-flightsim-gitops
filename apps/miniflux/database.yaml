@@ -2,7 +2,8 @@
 # workers. CNPG creates Secret "miniflux-db-app" (key "uri") for the app.
 # Velero skips the pods and volumes: a file copy of a running database is
 # not consistent. The Barman Cloud plugin archives the WAL and takes the
-# base backups instead (object-store.yaml, scheduled-backup.yaml).
+# base backups instead (object-store.yaml, scheduled-backup.yaml). Nothing
+# restores from them yet: after a restore, CNPG creates an empty database.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -17,6 +18,12 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: backup
+        # The bucket outlives the lab, and a new cluster archives only into
+        # an empty folder. Change the name (miniflux-db-2, ...) before the
+        # cluster is rebuilt or restored, or WAL archiving fails. Retention
+        # covers only the current folder: delete the old one by hand once the
+        # first backup in the new one has completed.
+        serverName: miniflux-db
   storage:
     storageClass: local-path
     size: 2Gi
