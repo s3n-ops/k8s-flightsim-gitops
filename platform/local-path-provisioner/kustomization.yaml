@@ -3,6 +3,17 @@ kind: Kustomization
 resources:
   - https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.37/deploy/local-path-storage.yaml
 patches:
+  # privileged: the helper pods create volume directories on the node
+  # (hostPath).
+  - target:
+      kind: Namespace
+      name: local-path-storage
+    patch: |-
+      - op: add
+        path: /metadata/labels
+        value:
+          pod-security.kubernetes.io/enforce: privileged
+          pod-security.kubernetes.io/warn: restricted
   - target:
       kind: StorageClass
       name: local-path

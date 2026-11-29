@@ -54,6 +54,26 @@ healthy. Argo CD needs a health check for Applications for that, set in
 `bootstrap/argocd/projects.yaml` is applied by `just argocd`, not by the
 root Application, so a merge here cannot widen its own rights.
 
+## Pod Security
+
+Every namespace in this repository carries
+[Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/)
+labels. The API server rejects pods that break the `enforce` level. `warn`
+is `restricted` everywhere, so the API server returns a warning for every
+pod or workload that would not pass the strictest level.
+
+| Namespace | enforce | Reason |
+|---|---|---|
+| `argocd`, `cert-manager`, `cnpg-system`, `envoy-gateway-system`, `gateway`, `miniflux` | restricted | |
+| `monitoring` | privileged | node-exporter uses the host network, PID namespace and filesystem |
+| `velero` | privileged | the node agent mounts the volumes of the node |
+| `local-path-storage` | privileged | the helper pods create volume directories on the node |
+
+The labels come from `managedNamespaceMetadata` in the Applications,
+from `bootstrap/argocd/namespace.yaml` and from a patch in
+`platform/local-path-provisioner`. `kube-system`, `calico-system` and
+`tigera-operator` are not managed here.
+
 ## Gateway and TLS
 
 The Gateway `gateway/lab` listens on `10.17.3.100`; the lab DNS points
