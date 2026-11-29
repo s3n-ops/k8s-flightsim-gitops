@@ -8,3 +8,4 @@ resources:
   - redirect.yaml
   - argocd-route.yaml
   - grafana-route.yaml
+  - ntfy-route.yaml

@@ -47,3 +47,19 @@ spec:
   issuerRef:
     name: lab-ca
     kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ntfy
+spec:
+  secretName: ntfy-tls
+  dnsNames:
+    - ntfy.k8s-flightsim.internal
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: lab-ca
+    kind: ClusterIssuer
