@@ -243,6 +243,7 @@ spec:
           # Logs from Loki (application loki), next to the metrics.
           additionalDataSources:
             - name: Loki
+              uid: loki
               type: loki
               access: proxy
               url: http://loki.monitoring.svc:3100
