@@ -4,6 +4,8 @@ namespace: monitoring
 resources:
   - ntfy.yaml
   - rules.yaml
+  - probes.yaml
+  - slo.yaml
 configMapGenerator:
   - name: ntfy
     files:

@@ -1,0 +1,34 @@
+# Synthetic users. blackbox-exporter runs each probe and Prometheus stores
+# probe_success (1 or 0), the duration and the certificate expiry.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: miniflux
+spec:
+  # Every 30 seconds: 2880 samples a day, enough for a 99.5 % SLO.
+  interval: 30s
+  module: https_lab
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - https://miniflux.k8s-flightsim.internal/healthcheck
+      labels:
+        service: miniflux
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: coredns
+spec:
+  interval: 30s
+  module: dns_cluster
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - kube-dns.kube-system.svc.cluster.local:53
+      labels:
+        service: coredns

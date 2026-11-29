@@ -48,3 +48,22 @@ spec:
           annotations:
             summary: WAL archiving of {{ $labels.pod }} fails.
             runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/backup-failing.md
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: lab-probes
+spec:
+  groups:
+    - name: lab.probes
+      rules:
+        # Every name lookup in the cluster goes through CoreDNS. Two minutes
+        # of failed lookups of the API server Service is an outage, not noise.
+        - alert: CoreDNSResolutionFailing
+          expr: probe_success{service="coredns"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: CoreDNS does not resolve kubernetes.default.svc.cluster.local.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/coredns-misconfig.md
