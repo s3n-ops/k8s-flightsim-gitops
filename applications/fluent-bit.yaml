@@ -1,0 +1,81 @@
+# Fluent Bit runs on every node, the control plane included. It reads the
+# container logs and the journal of kubelet and containerd and sends both
+# to Loki. Container logs carry namespace, pod and container as labels.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fluent-bit
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  project: platform
+  source:
+    repoURL: https://fluent.github.io/helm-charts
+    chart: fluent-bit
+    targetRevision: 0.58.3
+    helm:
+      valuesObject:
+        tolerations:
+          - key: node-role.kubernetes.io/control-plane
+            operator: Exists
+            effect: NoSchedule
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+        testFramework:
+          enabled: false
+        config:
+          inputs: |
+            [INPUT]
+                Name              tail
+                Tag               kube.*
+                Path              /var/log/containers/*.log
+                multiline.parser  cri
+                DB                /var/log/flb_kube.db
+                Mem_Buf_Limit     5MB
+                Skip_Long_Lines   On
+
+            [INPUT]
+                Name            systemd
+                Tag             host.*
+                Systemd_Filter  _SYSTEMD_UNIT=kubelet.service
+                Systemd_Filter  _SYSTEMD_UNIT=containerd.service
+                DB              /var/log/flb_journal.db
+                Read_From_Tail  On
+          filters: |
+            [FILTER]
+                Name                 kubernetes
+                Match                kube.*
+                Merge_Log            On
+                Keep_Log             Off
+                K8S-Logging.Parser   On
+                K8S-Logging.Exclude  On
+          outputs: |
+            [OUTPUT]
+                Name        loki
+                Match       kube.*
+                Host        loki.monitoring.svc
+                Port        3100
+                Labels      job=fluent-bit, namespace=$kubernetes['namespace_name'], pod=$kubernetes['pod_name'], container=$kubernetes['container_name'], node=$kubernetes['host']
+                Remove_Keys kubernetes
+                Line_Format json
+
+            [OUTPUT]
+                Name        loki
+                Match       host.*
+                Host        loki.monitoring.svc
+                Port        3100
+                Labels      job=journal, node=$_HOSTNAME, unit=$_SYSTEMD_UNIT
+                Line_Format key_value
+                Drop_Single_Key raw
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

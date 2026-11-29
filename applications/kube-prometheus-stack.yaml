@@ -58,6 +58,26 @@ spec:
               limits:
                 memory: 2Gi
           additionalServiceMonitors:
+            - name: loki
+              namespaceSelector:
+                matchNames:
+                  - monitoring
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: loki
+                  app.kubernetes.io/component: single-binary
+              endpoints:
+                - port: http-metrics
+            - name: fluent-bit
+              namespaceSelector:
+                matchNames:
+                  - monitoring
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: fluent-bit
+              endpoints:
+                - port: http
+                  path: /api/v2/metrics/prometheus
             - name: argocd
               namespaceSelector:
                 matchNames:
@@ -217,6 +237,12 @@ spec:
             enabled: false
           admin:
             existingSecret: grafana-admin
+          # Logs from Loki (application loki), next to the metrics.
+          additionalDataSources:
+            - name: Loki
+              type: loki
+              access: proxy
+              url: http://loki.monitoring.svc:3100
           grafana.ini:
             server:
               root_url: https://grafana.k8s-flightsim.internal

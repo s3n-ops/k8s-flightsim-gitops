@@ -29,14 +29,16 @@ flowchart LR
 | -10 | local-path-provisioner | platform | `platform/local-path-provisioner` |
 | -8 | cert-manager | platform | Jetstack Helm chart |
 | -7 | cert-manager-issuers | platform | `platform/cert-manager-issuers` |
-| -7 | kube-prometheus-stack | platform | Prometheus, Alertmanager and Grafana Helm chart, scrape targets of all platform components |
+| -7 | kube-prometheus-stack | platform | Prometheus, Alertmanager and Grafana Helm chart, scrape targets of the platform components, Loki as a Grafana data source |
 | -6 | envoy-gateway | platform | Envoy Gateway Helm chart (OCI), with Gateway API CRDs |
+| -6 | loki | platform | Loki Helm chart, single binary, logs kept for 7 days |
 | -6 | blackbox-exporter | platform | blackbox-exporter Helm chart, probes HTTPS through the Gateway and DNS through CoreDNS |
+| -5 | fluent-bit | platform | Fluent Bit Helm chart, sends container logs and the kubelet and containerd journal of every node to Loki |
 | -5 | cloudnative-pg | platform | CloudNativePG Helm chart |
 | -4 | gateway | platform | `platform/gateway` |
 | -4 | barman-cloud | platform | Barman Cloud plugin Helm chart for CloudNativePG |
 | -3 | velero | platform | Velero Helm chart, node agent with Kopia |
-| -3 | alerting | platform | `platform/alerting`, ntfy as the Alertmanager receiver, alert rules for backups, certificates and CoreDNS, probes and the Miniflux SLO |
+| -3 | alerting | platform | `platform/alerting`, ntfy as the Alertmanager receiver, alert rules for backups, certificates, CoreDNS and log delivery, probes and the Miniflux SLO |
 | -3 | dashboards | platform | `platform/dashboards`, Grafana dashboards for CloudNativePG, Envoy Gateway and the Miniflux SLO |
 | 0 | miniflux | apps | `apps/miniflux`, PostgreSQL with 3 instances and Barman backups, starter feeds |
 

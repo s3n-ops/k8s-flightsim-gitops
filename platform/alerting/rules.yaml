@@ -98,3 +98,22 @@ spec:
             summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires in less than 14 days.
             description: It expires in {{ $value | humanizeDuration }}.
             runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/certificate-expiring.md
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: lab-logs
+spec:
+  groups:
+    - name: lab.logs
+      rules:
+        # Fluent Bit retries a failed send. Errors for ten minutes mean
+        # Loki does not take the logs, and the buffer on the node fills.
+        - alert: FluentBitOutputFailing
+          expr: sum by (pod) (rate(fluentbit_output_errors_total[5m])) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Fluent Bit {{ $labels.pod }} cannot send logs to Loki.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/logs-missing.md
