@@ -108,6 +108,7 @@ redirects.
 | `cnpg-s3` | miniflux | `just secrets` |
 | `grafana-admin` | monitoring | `just secrets` |
 | `lab-root-ca` (ConfigMap, public) | monitoring | `just secrets` |
+| `argocd-secret`, keys `accounts.operator.password` and `accounts.viewer.password` | argocd | `just argocd` |
 
 ## Bootstrap
 

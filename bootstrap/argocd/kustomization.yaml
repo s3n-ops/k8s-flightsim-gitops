@@ -31,6 +31,11 @@ patches:
         name: argocd-cm
       data:
         url: https://argocd.k8s-flightsim.internal
+        # Local accounts instead of the built-in admin. Their passwords are
+        # not in git: the lab repository sets them with just secrets.
+        admin.enabled: "false"
+        accounts.operator: login
+        accounts.viewer: login
         # Argo CD has no built-in health check for Applications. Without
         # it, a child Application counts as healthy right after its apply,
         # and the sync waves of root do not wait for each other.
@@ -45,3 +50,18 @@ patches:
             end
           end
           return hs
+  - target:
+      kind: ConfigMap
+      name: argocd-rbac-cm
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: argocd-rbac-cm
+      data:
+        # Nobody gets rights by default. operator manages everything,
+        # viewer only reads.
+        policy.default: ""
+        policy.csv: |
+          g, operator, role:admin
+          g, viewer, role:readonly
