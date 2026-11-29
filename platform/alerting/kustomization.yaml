@@ -6,6 +6,7 @@ resources:
   - rules.yaml
   - probes.yaml
   - slo.yaml
+  - network-policies.yaml
 configMapGenerator:
   - name: ntfy
     files:

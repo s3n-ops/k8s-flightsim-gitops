@@ -74,6 +74,20 @@ from `bootstrap/argocd/namespace.yaml` and from a patch in
 `platform/local-path-provisioner`. `kube-system`, `calico-system` and
 `tigera-operator` are not managed here.
 
+## Network policies
+
+`miniflux` and `monitoring` deny all incoming connections except the ones
+their pods need. Outgoing connections stay open. Calico enforces the
+policies. The kubelet on a pod's own node is always allowed.
+
+| Namespace | Accepts connections from |
+|---|---|
+| `miniflux` | the Gateway's Envoy proxies and the feed import job (Miniflux), Miniflux and the replicas (PostgreSQL), the CloudNativePG operator, Prometheus |
+| `monitoring` | pods in `monitoring`, the Gateway's Envoy proxies (Grafana, ntfy), the API server on the control plane nodes (operator webhook, Prometheus API) |
+
+The manifests are `apps/miniflux/network-policies.yaml` and
+`platform/alerting/network-policies.yaml`.
+
 ## Gateway and TLS
 
 The Gateway `gateway/lab` listens on `10.17.3.100`; the lab DNS points
