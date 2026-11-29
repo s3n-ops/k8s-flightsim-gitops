@@ -36,7 +36,7 @@ flowchart LR
 | -4 | gateway | platform | `platform/gateway` |
 | -4 | barman-cloud | platform | Barman Cloud plugin Helm chart for CloudNativePG |
 | -3 | velero | platform | Velero Helm chart, node agent with Kopia |
-| -3 | alerting | platform | `platform/alerting`, ntfy as the Alertmanager receiver, alert rules, probes and the Miniflux SLO |
+| -3 | alerting | platform | `platform/alerting`, ntfy as the Alertmanager receiver, alert rules for backups, certificates and CoreDNS, probes and the Miniflux SLO |
 | -3 | dashboards | platform | `platform/dashboards`, Grafana dashboards for CloudNativePG, Envoy Gateway and the Miniflux SLO |
 | 0 | miniflux | apps | `apps/miniflux`, PostgreSQL with 3 instances and Barman backups, starter feeds |
 

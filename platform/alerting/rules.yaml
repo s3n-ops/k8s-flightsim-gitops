@@ -67,3 +67,34 @@ spec:
           annotations:
             summary: CoreDNS does not resolve kubernetes.default.svc.cluster.local.
             runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/coredns-misconfig.md
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: lab-certificates
+spec:
+  groups:
+    - name: lab.certificates
+      rules:
+        # A failed issuance is retried with backoff. Fifteen minutes cover a
+        # normal renewal and a restart of cert-manager.
+        - alert: CertificateNotReady
+          expr: max by (exported_namespace, name) (certmanager_certificate_ready_status{condition="True"}) == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} is not ready.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/certificate-expiring.md
+        # cert-manager renews 90-day certificates 30 days before expiry and
+        # the Barman certificates 15 days before. Under 14 days, at least
+        # one renewal has failed.
+        - alert: CertificateExpiringSoon
+          expr: min by (exported_namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time() < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires in less than 14 days.
+            description: It expires in {{ $value | humanizeDuration }}.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/certificate-expiring.md
