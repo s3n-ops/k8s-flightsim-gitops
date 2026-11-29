@@ -33,7 +33,7 @@ flowchart LR
 | -6 | envoy-gateway | platform | Envoy Gateway Helm chart (OCI), with Gateway API CRDs |
 | -6 | loki | platform | Loki Helm chart, single binary, logs kept for 7 days |
 | -6 | blackbox-exporter | platform | blackbox-exporter Helm chart, probes HTTPS through the Gateway and DNS through CoreDNS |
-| -5 | fluent-bit | platform | Fluent Bit Helm chart, sends container logs and the kubelet and containerd journal of every node to Loki |
+| -5 | fluent-bit | platform | Fluent Bit Helm chart, sends container logs, the kubelet and containerd journal and the API audit log to Loki |
 | -5 | cloudnative-pg | platform | CloudNativePG Helm chart |
 | -4 | gateway | platform | `platform/gateway` |
 | -4 | barman-cloud | platform | Barman Cloud plugin Helm chart for CloudNativePG |
