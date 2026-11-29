@@ -1,0 +1,34 @@
+# Grafana dashboards. The Grafana sidecar loads every ConfigMap with the
+# label grafana_dashboard=1. The chart ships the Kubernetes, node and etcd
+# dashboards, these add the lab's own components.
+#
+# Sources, pinned. The files are copies with two fixes, so they load
+# without the import dialog of grafana.com:
+#   cloudnative-pg.json  github.com/cloudnative-pg/grafana-dashboards,
+#                        tag cluster-v0.0.5, charts/cluster/grafana-dashboard.json.
+#                        ${DS_EXPRESSION} replaced by __expr__, __inputs removed.
+#   envoy-gateway.json   github.com/envoyproxy/gateway, tag v1.9.3,
+#   envoy-proxy.json     charts/gateway-addons-helm/dashboards/envoy-gateway-global.json
+#                        and envoy-proxy-global.json. A fixed data source UID
+#                        replaced by $datasource.
+#   miniflux-slo.json    written for this lab (platform/alerting/slo.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+configMapGenerator:
+  - name: dashboard-cloudnative-pg
+    files:
+      - cloudnative-pg.json
+  - name: dashboard-envoy-gateway
+    files:
+      - envoy-gateway.json
+  - name: dashboard-envoy-proxy
+    files:
+      - envoy-proxy.json
+  - name: dashboard-miniflux-slo
+    files:
+      - miniflux-slo.json
