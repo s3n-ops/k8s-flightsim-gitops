@@ -12,6 +12,11 @@
 #                        and envoy-proxy-global.json. A fixed data source UID
 #                        replaced by $datasource.
 #   miniflux-slo.json    written for this lab (platform/alerting/slo.yaml).
+#   lab-overview.json    written for this lab: status, resources, network,
+#                        possible problems. Colors from the IBM Design
+#                        Library palette for color-blind readers.
+#                        Dashboard schema v2 (Grafana 13): the tile rows
+#                        use auto grid and reflow with the window width.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: monitoring
@@ -32,3 +37,6 @@ configMapGenerator:
   - name: dashboard-miniflux-slo
     files:
       - miniflux-slo.json
+  - name: dashboard-lab-overview
+    files:
+      - lab-overview.json
