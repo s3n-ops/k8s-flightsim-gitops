@@ -1,0 +1,192 @@
+# Prometheus, Alertmanager and Grafana with the Prometheus Operator, plus
+# the default rules and dashboards for Kubernetes. Wave -7: the admission
+# webhook takes its certificate from cert-manager (wave -8).
+# Scrape targets of components from earlier waves are defined here, not in
+# their own Applications: their ServiceMonitor CRD would not exist yet.
+# Secret grafana-admin comes from just secrets.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-7"
+spec:
+  project: platform
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 93.2.2
+    helm:
+      valuesObject:
+        prometheusOperator:
+          admissionWebhooks:
+            certManager:
+              enabled: true
+        prometheus:
+          prometheusSpec:
+            # Pick up monitors and rules from every namespace, not only
+            # those carrying the Helm release label.
+            ruleSelectorNilUsesHelmValues: false
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+            probeSelectorNilUsesHelmValues: false
+            scrapeConfigSelectorNilUsesHelmValues: false
+            retention: 7d
+            retentionSize: 4GB
+            # Velero skips the TSDB: a file copy of it is not consistent,
+            # and the metrics of a lost lab are not worth restoring.
+            podMetadata:
+              labels:
+                velero.io/exclude-from-backup: "true"
+            storageSpec:
+              volumeClaimTemplate:
+                metadata:
+                  labels:
+                    velero.io/exclude-from-backup: "true"
+                spec:
+                  storageClassName: local-path
+                  accessModes:
+                    - ReadWriteOnce
+                  resources:
+                    requests:
+                      storage: 5Gi
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+          additionalServiceMonitors:
+            - name: argocd
+              namespaceSelector:
+                matchNames:
+                  - argocd
+              selector:
+                matchExpressions:
+                  - key: app.kubernetes.io/name
+                    operator: In
+                    values:
+                      - argocd-metrics
+                      - argocd-server-metrics
+                      - argocd-repo-server
+                      - argocd-applicationset-controller
+              endpoints:
+                - port: metrics
+            - name: cert-manager
+              namespaceSelector:
+                matchNames:
+                  - cert-manager
+              selector:
+                matchLabels:
+                  app.kubernetes.io/instance: cert-manager
+                  app.kubernetes.io/component: controller
+              endpoints:
+                - port: http-metrics
+            - name: envoy-gateway
+              namespaceSelector:
+                matchNames:
+                  - envoy-gateway-system
+              selector:
+                matchLabels:
+                  control-plane: envoy-gateway
+              endpoints:
+                - port: metrics
+            - name: velero
+              namespaceSelector:
+                matchNames:
+                  - velero
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: velero
+              endpoints:
+                - port: http-monitoring
+          additionalPodMonitors:
+            # The Envoy proxies of the lab Gateway (data plane).
+            - name: envoy-proxy
+              namespaceSelector:
+                matchNames:
+                  - envoy-gateway-system
+              selector:
+                matchLabels:
+                  app.kubernetes.io/component: proxy
+                  app.kubernetes.io/name: envoy
+              podMetricsEndpoints:
+                - port: metrics
+                  path: /stats/prometheus
+            - name: cloudnative-pg
+              namespaceSelector:
+                matchNames:
+                  - cnpg-system
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: cloudnative-pg
+              podMetricsEndpoints:
+                - port: metrics
+            # PostgreSQL instances of every CNPG cluster.
+            - name: cnpg-clusters
+              namespaceSelector:
+                any: true
+              selector:
+                matchExpressions:
+                  - key: cnpg.io/cluster
+                    operator: Exists
+                  - key: cnpg.io/podRole
+                    operator: In
+                    values:
+                      - instance
+              podMetricsEndpoints:
+                - port: metrics
+        alertmanager:
+          alertmanagerSpec:
+            podMetadata:
+              labels:
+                velero.io/exclude-from-backup: "true"
+            storage:
+              volumeClaimTemplate:
+                metadata:
+                  labels:
+                    velero.io/exclude-from-backup: "true"
+                spec:
+                  storageClassName: local-path
+                  accessModes:
+                    - ReadWriteOnce
+                  resources:
+                    requests:
+                      storage: 1Gi
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+        grafana:
+          # Helm test hooks have no place in a GitOps sync.
+          testFramework:
+            enabled: false
+          admin:
+            existingSecret: grafana-admin
+          grafana.ini:
+            server:
+              root_url: https://grafana.k8s-flightsim.internal
+          # Dashboards and data sources come from git (sidecar), so
+          # Grafana keeps no state worth a volume.
+          persistence:
+            enabled: false
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The operator CRDs exceed the annotation size limit of client-side apply.
+      - ServerSideApply=true

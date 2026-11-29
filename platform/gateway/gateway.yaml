@@ -44,3 +44,17 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: miniflux
+    - name: https-grafana
+      protocol: HTTPS
+      port: 443
+      hostname: grafana.k8s-flightsim.internal
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: grafana-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring

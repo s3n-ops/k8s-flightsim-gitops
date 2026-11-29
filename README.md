@@ -29,6 +29,7 @@ flowchart LR
 | -10 | local-path-provisioner | platform | `platform/local-path-provisioner` |
 | -8 | cert-manager | platform | Jetstack Helm chart |
 | -7 | cert-manager-issuers | platform | `platform/cert-manager-issuers` |
+| -7 | kube-prometheus-stack | platform | Prometheus, Alertmanager and Grafana Helm chart, scrape targets of all platform components |
 | -6 | envoy-gateway | platform | Envoy Gateway Helm chart (OCI), with Gateway API CRDs |
 | -5 | cloudnative-pg | platform | CloudNativePG Helm chart |
 | -4 | gateway | platform | `platform/gateway` |
@@ -44,7 +45,7 @@ healthy. Argo CD needs a health check for Applications for that, set in
 
 | Project | Destinations | Cluster-scoped kinds |
 |---|---|---|
-| platform | `argocd`, `local-path-storage`, `cnpg-system`, `cert-manager`, `envoy-gateway-system`, `gateway`, `velero` | Namespace, CRDs, webhooks, ClusterRoles, StorageClass, ClusterIssuer, GatewayClass |
+| platform | `argocd`, `local-path-storage`, `cnpg-system`, `cert-manager`, `envoy-gateway-system`, `gateway`, `velero`, `monitoring`, `kube-system` | Namespace, CRDs, webhooks, ClusterRoles, StorageClass, ClusterIssuer, GatewayClass |
 | apps | `miniflux` | Namespace |
 
 `bootstrap/argocd/projects.yaml` is applied by `just argocd`, not by the
@@ -68,6 +69,7 @@ redirects.
 | `lab-intermediate-ca` | cert-manager | `just secrets` |
 | `velero-s3`, `velero-repo-credentials` | velero | `just secrets` |
 | `cnpg-s3` | miniflux | `just secrets` |
+| `grafana-admin` | monitoring | `just secrets` |
 
 ## Bootstrap
 
