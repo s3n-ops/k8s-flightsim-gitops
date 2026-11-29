@@ -110,6 +110,15 @@ redirects.
 | `lab-root-ca` (ConfigMap, public) | monitoring | `just secrets` |
 | `argocd-secret`, keys `accounts.operator.password` and `accounts.viewer.password` | argocd | `just argocd` |
 
+## Updates
+
+[Renovate](https://docs.renovatebot.com) opens a pull request when a new
+version of a Helm chart, an image, a remote manifest or a GitHub Action
+is out. A version must be 14 days old first. Renovate runs on Monday
+mornings and never merges: every update is reviewed and passes the
+`validate` check like any other change. The settings are in
+`renovate.json`.
+
 ## Bootstrap
 
 From the lab repository: `just secrets`, then `just argocd`.
