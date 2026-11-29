@@ -31,11 +31,12 @@ flowchart LR
 | -7 | cert-manager-issuers | platform | `platform/cert-manager-issuers` |
 | -7 | kube-prometheus-stack | platform | Prometheus, Alertmanager and Grafana Helm chart, scrape targets of all platform components |
 | -6 | envoy-gateway | platform | Envoy Gateway Helm chart (OCI), with Gateway API CRDs |
+| -6 | blackbox-exporter | platform | blackbox-exporter Helm chart, probes HTTPS through the Gateway and DNS through CoreDNS |
 | -5 | cloudnative-pg | platform | CloudNativePG Helm chart |
 | -4 | gateway | platform | `platform/gateway` |
 | -4 | barman-cloud | platform | Barman Cloud plugin Helm chart for CloudNativePG |
 | -3 | velero | platform | Velero Helm chart, node agent with Kopia |
-| -3 | alerting | platform | `platform/alerting`, ntfy as the Alertmanager receiver, alert rules of the lab |
+| -3 | alerting | platform | `platform/alerting`, ntfy as the Alertmanager receiver, alert rules, probes and the Miniflux SLO |
 | 0 | miniflux | apps | `apps/miniflux`, PostgreSQL with 3 instances and Barman backups, starter feeds |
 
 A wave starts only after the Applications of the previous wave are
@@ -71,6 +72,7 @@ redirects.
 | `velero-s3`, `velero-repo-credentials` | velero | `just secrets` |
 | `cnpg-s3` | miniflux | `just secrets` |
 | `grafana-admin` | monitoring | `just secrets` |
+| `lab-root-ca` (ConfigMap, public) | monitoring | `just secrets` |
 
 ## Bootstrap
 

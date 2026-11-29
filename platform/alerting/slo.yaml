@@ -1,0 +1,88 @@
+# Availability SLO of Miniflux, measured from the outside in.
+#
+#   SLI           share of successful probes of
+#                 https://miniflux.k8s-flightsim.internal/healthcheck
+#                 (probes.yaml, every 30 seconds)
+#   SLO           99.5 % over 28 days
+#   Error budget  0.5 %, about 3.4 hours of failed probes in 28 days
+#
+# The alerts follow the multiwindow, multi-burn-rate pattern of the Google
+# SRE Workbook (chapter "Alerting on SLOs"). Each alert needs a long and a
+# short window above the same burn rate: the long window proves the burn
+# matters, the short one that it is still going on, so the alert clears
+# soon after a fix. The lab does not run around the clock: the windows
+# average over the samples that exist.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: slo-miniflux
+spec:
+  groups:
+    - name: slo.miniflux.sli
+      rules:
+        - record: slo:probe_error:ratio_rate5m
+          expr: 1 - avg by (service) (avg_over_time(probe_success{service="miniflux"}[5m]))
+        - record: slo:probe_error:ratio_rate30m
+          expr: 1 - avg by (service) (avg_over_time(probe_success{service="miniflux"}[30m]))
+        - record: slo:probe_error:ratio_rate1h
+          expr: 1 - avg by (service) (avg_over_time(probe_success{service="miniflux"}[1h]))
+        - record: slo:probe_error:ratio_rate2h
+          expr: 1 - avg by (service) (avg_over_time(probe_success{service="miniflux"}[2h]))
+        - record: slo:probe_error:ratio_rate6h
+          expr: 1 - avg by (service) (avg_over_time(probe_success{service="miniflux"}[6h]))
+        - record: slo:probe_error:ratio_rate1d
+          expr: 1 - avg by (service) (avg_over_time(probe_success{service="miniflux"}[1d]))
+        - record: slo:probe_error:ratio_rate3d
+          expr: 1 - avg by (service) (avg_over_time(probe_success{service="miniflux"}[3d]))
+    - name: slo.miniflux.budget
+      # 28 days of samples per evaluation, once every five minutes is enough.
+      interval: 5m
+      rules:
+        - record: slo:error_budget_remaining:ratio
+          expr: 1 - (1 - avg by (service) (avg_over_time(probe_success{service="miniflux"}[28d]))) / 0.005
+    - name: slo.miniflux.alerts
+      rules:
+        - alert: MinifluxErrorBudgetBurnFast
+          expr: |
+            slo:probe_error:ratio_rate1h > (14.4 * 0.005)
+            and
+            slo:probe_error:ratio_rate5m > (14.4 * 0.005)
+          labels:
+            severity: critical
+          annotations:
+            summary: Miniflux burns its error budget 14.4 times faster than allowed.
+            description: At this rate the budget of 28 days is gone in two days.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/slo-burn.md
+        - alert: MinifluxErrorBudgetBurnHigh
+          expr: |
+            slo:probe_error:ratio_rate6h > (6 * 0.005)
+            and
+            slo:probe_error:ratio_rate30m > (6 * 0.005)
+          labels:
+            severity: critical
+          annotations:
+            summary: Miniflux burns its error budget 6 times faster than allowed.
+            description: At this rate the budget of 28 days is gone in under five days.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/slo-burn.md
+        - alert: MinifluxErrorBudgetBurnSlow
+          expr: |
+            slo:probe_error:ratio_rate1d > (3 * 0.005)
+            and
+            slo:probe_error:ratio_rate2h > (3 * 0.005)
+          labels:
+            severity: warning
+          annotations:
+            summary: Miniflux burns its error budget 3 times faster than allowed.
+            description: At this rate the budget of 28 days is gone in under ten days.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/slo-burn.md
+        - alert: MinifluxErrorBudgetBurnSteady
+          expr: |
+            slo:probe_error:ratio_rate3d > (1 * 0.005)
+            and
+            slo:probe_error:ratio_rate6h > (1 * 0.005)
+          labels:
+            severity: warning
+          annotations:
+            summary: Miniflux burns its error budget 1 times faster than allowed.
+            description: At this rate the budget is gone at the end of the 28 days.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/slo-burn.md
