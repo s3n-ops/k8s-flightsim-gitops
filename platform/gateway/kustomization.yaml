@@ -7,3 +7,4 @@ resources:
   - gateway.yaml
   - redirect.yaml
   - argocd-route.yaml
+  - grafana-route.yaml

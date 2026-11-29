@@ -1,0 +1,18 @@
+# Grafana web UI through the lab Gateway. Lives in the monitoring
+# namespace: the https-grafana listener accepts routes only from there.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  parentRefs:
+    - name: lab
+      namespace: gateway
+      sectionName: https-grafana
+  hostnames:
+    - grafana.k8s-flightsim.internal
+  rules:
+    - backendRefs:
+        - name: kube-prometheus-stack-grafana
+          port: 80
