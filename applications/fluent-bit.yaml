@@ -1,6 +1,7 @@
 # Fluent Bit runs on every node, the control plane included. It reads the
-# container logs and the journal of kubelet and containerd and sends both
-# to Loki. Container logs carry namespace, pod and container as labels.
+# container logs, the journal of kubelet and containerd and, on the control
+# plane, the audit log of the API server, and sends them to Loki. Container
+# logs carry namespace, pod and container as labels.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -20,6 +21,11 @@ spec:
           - key: node-role.kubernetes.io/control-plane
             operator: Exists
             effect: NoSchedule
+        env:
+          - name: NODE_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.nodeName
         resources:
           requests:
             cpu: 10m
@@ -46,6 +52,16 @@ spec:
                 Systemd_Filter  _SYSTEMD_UNIT=containerd.service
                 DB              /var/log/flb_journal.db
                 Read_From_Tail  On
+
+            # Exists on the control plane nodes only, see the lab
+            # repository (ansible/hardening.yml).
+            [INPUT]
+                Name             tail
+                Tag              audit.*
+                Path             /var/log/kubernetes/audit/audit.log
+                DB               /var/log/flb_audit.db
+                Mem_Buf_Limit    5MB
+                Skip_Long_Lines  On
           filters: |
             [FILTER]
                 Name                 kubernetes
@@ -80,6 +96,15 @@ spec:
                 Port        3100
                 Labels      job=journal, node=$_HOSTNAME, unit=$_SYSTEMD_UNIT
                 Remove_Keys _HOSTNAME, _SYSTEMD_UNIT
+                Drop_Single_Key raw
+
+            # One JSON event per line, as the API server wrote it.
+            [OUTPUT]
+                Name        loki
+                Match       audit.*
+                Host        loki.monitoring.svc
+                Port        3100
+                Labels      job=audit, node=${NODE_NAME}
                 Drop_Single_Key raw
   destination:
     server: https://kubernetes.default.svc
