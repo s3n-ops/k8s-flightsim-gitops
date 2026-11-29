@@ -1,0 +1,78 @@
+# Ingress only: every pod in the namespace accepts connections only from
+# the sources below. The kubelet on the pod's own node is always allowed,
+# so health checks keep working.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# Web UI and API: the Envoy proxies of the Gateway, and the feed import job.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: miniflux
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: miniflux
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: lab
+        - podSelector:
+            matchLabels:
+              batch.kubernetes.io/job-name: import-feeds
+      ports:
+        - port: 8080
+---
+# PostgreSQL: Miniflux, the replicas among each other, the CloudNativePG
+# operator (instance manager on 8000) and Prometheus (exporter on 9187).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: miniflux-db
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: miniflux-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: miniflux
+      ports:
+        - port: 5432
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: miniflux-db
+      ports:
+        - port: 5432
+        - port: 8000
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - port: 8000
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: 9187
