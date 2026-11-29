@@ -58,3 +58,17 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: monitoring
+    - name: https-ntfy
+      protocol: HTTPS
+      port: 443
+      hostname: ntfy.k8s-flightsim.internal
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: ntfy-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring

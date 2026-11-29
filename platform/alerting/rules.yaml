@@ -1,0 +1,50 @@
+# Alerts of the lab on top of the chart's default rules. Each one links to
+# a runbook in the lab repository.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: lab-backups
+spec:
+  groups:
+    - name: lab.backups
+      rules:
+        # Daily schedule plus two hours. The lab is not always running: an
+        # overdue backup starts once Velero is up, the 30 minutes give it
+        # time to finish.
+        - alert: VeleroBackupTooOld
+          expr: time() - velero_backup_last_successful_timestamp{schedule!=""} > 26 * 3600
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Velero schedule {{ $labels.schedule }} has no successful backup for more than 26 hours.
+            description: The last successful backup is {{ $value | humanizeDuration }} old.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/backup-failing.md
+        - alert: VeleroBackupFailed
+          expr: velero_backup_last_status{schedule!=""} == 0
+          labels:
+            severity: warning
+          annotations:
+            summary: The last backup of Velero schedule {{ $labels.schedule }} failed.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/backup-failing.md
+        # Base backups run every 6 hours (apps/miniflux/scheduled-backup.yaml).
+        - alert: CNPGBaseBackupTooOld
+          expr: time() - max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp) > 7 * 3600
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: No base backup of the database in {{ $labels.namespace }} for more than 7 hours.
+            description: The last base backup is {{ $value | humanizeDuration }} old.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/backup-failing.md
+        # The primary failed to archive a WAL segment more recently than it
+        # archived one. Every unarchived segment widens the gap a
+        # point-in-time restore cannot close.
+        - alert: CNPGWALArchivingFailing
+          expr: cnpg_pg_stat_archiver_last_failed_time > cnpg_pg_stat_archiver_last_archived_time
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: WAL archiving of {{ $labels.pod }} fails.
+            runbook_url: https://github.com/s3n-ops/k8s-flightsim/blob/main/docs/runbooks/backup-failing.md

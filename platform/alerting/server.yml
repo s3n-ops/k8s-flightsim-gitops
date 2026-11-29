@@ -1,0 +1,8 @@
+# ntfy server configuration. Alertmanager publishes to the topic
+# k8s-flightsim-alerts; the built-in alertmanager template turns its
+# webhook into a readable message.
+base-url: https://ntfy.k8s-flightsim.internal
+listen-http: ":8080"
+behind-proxy: true
+cache-file: /var/cache/ntfy/cache.db
+cache-duration: 72h
