@@ -238,6 +238,12 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # privileged: node-exporter uses the host network, PID namespace and
+    # filesystem.
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: privileged
+        pod-security.kubernetes.io/warn: restricted
     syncOptions:
       - CreateNamespace=true
       # The operator CRDs exceed the annotation size limit of client-side apply.
