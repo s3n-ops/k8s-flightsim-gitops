@@ -56,7 +56,9 @@ healthy. Argo CD needs a health check for Applications for that, set in
 `bootstrap/argocd/projects.yaml` is applied by `just argocd`, not by the
 root Application, so a merge here cannot widen its own rights.
 
-## Pod Security
+## Security
+
+### Pod Security
 
 Every namespace in this repository carries
 [Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/)
@@ -67,7 +69,7 @@ pod or workload that would not pass the strictest level.
 | Namespace | enforce | Reason |
 |---|---|---|
 | `argocd`, `cert-manager`, `cnpg-system`, `envoy-gateway-system`, `gateway`, `miniflux` | restricted | |
-| `monitoring` | privileged | node-exporter uses the host network, PID namespace and filesystem |
+| `monitoring` | privileged | node-exporter uses the host network, PID namespace and filesystem, Fluent Bit reads the log files of the node |
 | `velero` | privileged | the node agent mounts the volumes of the node |
 | `local-path-storage` | privileged | the helper pods create volume directories on the node |
 
@@ -76,7 +78,7 @@ from `bootstrap/argocd/namespace.yaml` and from a patch in
 `platform/local-path-provisioner`. `kube-system`, `calico-system` and
 `tigera-operator` are not managed here.
 
-## Network policies
+### Network policies
 
 `miniflux` and `monitoring` deny all incoming connections except the ones
 their pods need. Outgoing connections stay open. Calico enforces the
@@ -90,16 +92,7 @@ policies. The kubelet on a pod's own node is always allowed.
 The manifests are `apps/miniflux/network-policies.yaml` and
 `platform/alerting/network-policies.yaml`.
 
-## Gateway and TLS
-
-The Gateway `gateway/lab` listens on `10.17.3.100`; the lab DNS points
-`*.k8s-flightsim.internal` there. Each hostname has its own HTTPS listener,
-certificate and list of namespaces allowed to attach routes. cert-manager
-issues the certificates from an intermediate CA; the root stays offline,
-and both are name-constrained to `k8s-flightsim.internal`. Port 80 only
-redirects.
-
-## Secrets
+### Secrets
 
 | Secret | Namespace | Created by |
 |---|---|---|
@@ -111,6 +104,15 @@ redirects.
 | `grafana-admin` | monitoring | `just secrets` |
 | `lab-root-ca` (ConfigMap, public) | monitoring | `just secrets` |
 | `argocd-secret`, keys `accounts.operator.password` and `accounts.viewer.password` | argocd | `just argocd` |
+
+## Gateway and TLS
+
+The Gateway `gateway/lab` listens on `10.17.3.100`; the lab DNS points
+`*.k8s-flightsim.internal` there. Each hostname has its own HTTPS listener,
+certificate and list of namespaces allowed to attach routes. cert-manager
+issues the certificates from an intermediate CA; the root stays offline,
+and both are name-constrained to `k8s-flightsim.internal`. Port 80 only
+redirects.
 
 ## Updates
 
