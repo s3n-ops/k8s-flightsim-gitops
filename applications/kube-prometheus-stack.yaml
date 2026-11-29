@@ -62,10 +62,13 @@ spec:
               namespaceSelector:
                 matchNames:
                   - monitoring
+              # The headless Service selects the same pod, skip it.
               selector:
                 matchLabels:
                   app.kubernetes.io/name: loki
-                  app.kubernetes.io/component: single-binary
+                matchExpressions:
+                  - key: variant
+                    operator: DoesNotExist
               endpoints:
                 - port: http-metrics
             - name: fluent-bit

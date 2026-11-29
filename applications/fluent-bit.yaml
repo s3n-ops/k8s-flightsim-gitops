@@ -54,6 +54,15 @@ spec:
                 Keep_Log             Off
                 K8S-Logging.Parser   On
                 K8S-Logging.Exclude  On
+
+            # A journal entry carries dozens of fields. Keep the message
+            # and the two that become labels.
+            [FILTER]
+                Name           record_modifier
+                Match          host.*
+                Allowlist_key  MESSAGE
+                Allowlist_key  _HOSTNAME
+                Allowlist_key  _SYSTEMD_UNIT
           outputs: |
             [OUTPUT]
                 Name        loki
@@ -70,7 +79,7 @@ spec:
                 Host        loki.monitoring.svc
                 Port        3100
                 Labels      job=journal, node=$_HOSTNAME, unit=$_SYSTEMD_UNIT
-                Line_Format key_value
+                Remove_Keys _HOSTNAME, _SYSTEMD_UNIT
                 Drop_Single_Key raw
   destination:
     server: https://kubernetes.default.svc
