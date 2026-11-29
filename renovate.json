@@ -1,0 +1,36 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "semanticCommits": "disabled",
+  "dependencyDashboard": false,
+  "minimumReleaseAge": "14 days",
+  "internalChecksFilter": "strict",
+  "schedule": ["before 6am on monday"],
+  "prConcurrentLimit": 5,
+  "prBodyTemplate": "{{{table}}}",
+  "argocd": {
+    "managerFilePatterns": ["/^applications/.+\\.yaml$/"]
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["/^(apps|platform)/.+\\.yaml$/"]
+  },
+  "customManagers": [
+    {
+      "description": "Remote manifests pinned by release tag in kustomization.yaml",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)kustomization\\.yaml$/"],
+      "matchStrings": [
+        "https://raw\\.githubusercontent\\.com/(?<depName>[^/]+/[^/]+)/(?<currentValue>v[0-9][^/]*)/"
+      ],
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "description": "kubeconform in the validate workflow",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/validate\\.yml$/"],
+      "matchStrings": ["KUBECONFORM_VERSION: (?<currentValue>v\\S+)"],
+      "depNameTemplate": "yannh/kubeconform",
+      "datasourceTemplate": "github-releases"
+    }
+  ]
+}
