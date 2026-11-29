@@ -44,7 +44,7 @@ healthy. Argo CD needs a health check for Applications for that, set in
 
 | Project | Destinations | Cluster-scoped kinds |
 |---|---|---|
-| platform | `argocd`, `local-path-storage`, `cnpg-system`, `cert-manager`, `envoy-gateway-system`, `gateway` | Namespace, CRDs, webhooks, ClusterRoles, StorageClass, ClusterIssuer, GatewayClass |
+| platform | `argocd`, `local-path-storage`, `cnpg-system`, `cert-manager`, `envoy-gateway-system`, `gateway`, `velero` | Namespace, CRDs, webhooks, ClusterRoles, StorageClass, ClusterIssuer, GatewayClass |
 | apps | `miniflux` | Namespace |
 
 `bootstrap/argocd/projects.yaml` is applied by `just argocd`, not by the
