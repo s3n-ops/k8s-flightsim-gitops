@@ -1,6 +1,8 @@
-# blackbox-exporter probes the lab from the outside in, like a user: HTTPS
-# through the Gateway with certificate checks, and DNS through CoreDNS. The
-# Probe objects and the SLO rules live in platform/alerting.
+# blackbox-exporter probes HTTPS through the Envoy proxies of the Gateway,
+# with certificate checks, and DNS through CoreDNS. It runs in the cluster:
+# kube-proxy delivers requests to the Gateway VIP locally, so the path from
+# the host to the VIP is not probed. The Probe objects and the SLO rules
+# live in platform/alerting.
 # ConfigMap lab-root-ca comes from just secrets: every lab has its own CA.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

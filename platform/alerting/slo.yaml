@@ -1,4 +1,4 @@
-# Availability SLO of Miniflux, measured from the outside in.
+# Availability SLO of Miniflux, measured through the Gateway.
 #
 #   SLI           share of successful probes of
 #                 https://miniflux.k8s-flightsim.internal/healthcheck

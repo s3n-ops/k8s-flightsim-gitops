@@ -1,4 +1,4 @@
-# Synthetic users. blackbox-exporter runs each probe and Prometheus stores
+# Synthetic checks. blackbox-exporter runs each probe and Prometheus stores
 # probe_success (1 or 0), the duration and the certificate expiry.
 apiVersion: monitoring.coreos.com/v1
 kind: Probe
