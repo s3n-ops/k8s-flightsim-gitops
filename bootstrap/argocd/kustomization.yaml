@@ -7,7 +7,7 @@ kind: Kustomization
 namespace: argocd
 resources:
   - namespace.yaml
-  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.1/manifests/ha/install.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.3/manifests/ha/install.yaml
   - projects.yaml
 patches:
   # TLS ends at the lab Gateway, argocd-server serves plain HTTP behind it.
